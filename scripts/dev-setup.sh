@@ -45,7 +45,7 @@ PACKAGES=(
     # Editors & IDEs
     vscode sublime-text neovim intellij-idea-ce
     # AI coding assistants
-    antigravity claude opencode
+    antigravity claude hermes opencode
     # Languages & runtimes
     python3 pip nodejs npm nvm temurin-17 temurin-21 temurin-25 temurin-27 maven
     # Containers (colima = Docker runtime for macOS — fails harmlessly on Linux/WSL)
@@ -83,6 +83,7 @@ declare -A ALIAS_APT=(
     [temurin-27]="temurin-27-jdk"
     [claude]="claude-code"
     [google-chrome]="google-chrome-stable"
+    [vscode]="code"  # not in the Ubuntu archive — installed from the classic snap
 )
 
 declare -A ALIAS_PACMAN=(
@@ -97,10 +98,12 @@ declare -A ALIAS_PACMAN=(
     [temurin-27]="jdk-temurin"
     [claude]="claude-code"
     [slack]="slack-desktop"
+    [vscode]="visual-studio-code-bin"  # official Microsoft build, from the AUR
 )
 
 declare -A ALIAS_BREW=(
     [nodejs]="node"
+    [npm]="node"  # npm ships with the node formula — no separate package
     [fd-find]="fd"
     [vscode]="visual-studio-code"
     [intellij-idea-ce]="intellij-idea"
@@ -113,6 +116,25 @@ declare -A ALIAS_BREW=(
     [terminator]="iterm2"  # Terminator doesn't run well on macOS — iTerm2 is the native equivalent
     [flameshot]="shottr"  # Flameshot doesn't run well on macOS — Shottr is the native equivalent
     [claude]="claude-code"
+)
+
+# Chocolatey (WSL fallback) names, when they differ from the apt name.
+declare -A ALIAS_CHOCO=(
+    [vscode]="vscode"
+)
+
+# Official install scripts — used on every OS instead of a package manager,
+# for tools that don't ship (or ship badly) in the native ones.
+declare -A INSTALL_SCRIPT=(
+    [nvm]="mkdir -p \"\${NVM_DIR:-\$HOME/.nvm}\" && curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | PROFILE=/dev/null bash"
+    [hermes]="curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash"
+)
+
+# How to detect an install when the friendly name isn't a command on PATH.
+declare -A CHECK=(
+    [vscode]='command -v code'
+    [nvm]='[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]'
+    [hermes]='command -v hermes || [ -x "$HOME/.local/bin/hermes" ]'
 )
 
 # APT repos needed before installing certain packages.
@@ -234,6 +256,7 @@ mgr_snap()         { command_exists snap && sudo snap install "$1"; }
 mgr_snap_classic() { command_exists snap && sudo snap install "$1" --classic; }
 mgr_yay()          { ensure_yay && yay -S --noconfirm "$1"; }
 mgr_choco()        { ensure_chocolatey; powershell.exe -Command "choco install $1 -y"; }
+mgr_script()       { bash -c "$1"; }
 
 # ─────────────────────────────────────────────────────────────────
 # resolve() — look up the real package name for this OS
@@ -256,6 +279,10 @@ resolve() {
 is_installed() {
     local friendly="$1"
     local pkg; pkg=$(resolve "$friendly")
+
+    if [[ -v "CHECK[$friendly]" ]]; then
+        bash -c "${CHECK[$friendly]}" &>/dev/null && return 0
+    fi
 
     case "$OS" in
         ubuntu|wsl)
@@ -283,11 +310,18 @@ is_installed() {
 #   ubuntu/wsl → apt → snap → classic snap → choco (wsl only)
 #   arch       → pacman → yay
 #   macos      → brew → cask
+#
+# Packages listed in INSTALL_SCRIPT skip the chains and run their script.
 # ─────────────────────────────────────────────────────────────────
 
 install() {
     local friendly="$1"
     local pkg; pkg=$(resolve "$friendly")
+
+    if [[ -v "INSTALL_SCRIPT[$friendly]" ]]; then
+        mgr_script "${INSTALL_SCRIPT[$friendly]}"
+        return
+    fi
 
     # Add apt repo if needed (only on apt-based systems)
     if [[ "$OS" == "ubuntu" || "$OS" == "wsl" ]] && [[ -v "APT_REPOS[$friendly]" ]]; then
@@ -301,7 +335,7 @@ install() {
             mgr_apt "$pkg" && return 0
             mgr_snap "$pkg" && return 0
             mgr_snap_classic "$pkg" && return 0
-            if [[ "$OS" == "wsl" ]]; then mgr_choco "$pkg" && return 0; fi
+            if [[ "$OS" == "wsl" ]]; then mgr_choco "${ALIAS_CHOCO[$friendly]:-$pkg}" && return 0; fi
             ;;
         arch)
             mgr_pacman "$pkg" && return 0

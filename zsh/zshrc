@@ -42,17 +42,25 @@ if [[ "$(uname)" == "Darwin" ]]; then
     # BASH update for MacOSX
     eval "$(/opt/homebrew/bin/brew shellenv)"
 
-    # nvm
-    export NVM_DIR="$HOME/.nvm"
-    mkdir -p "$NVM_DIR"
-    [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
-    [ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
-
     # Colima / Docker, see https://www.atamanroman.dev/colima-restcontainers-intellij-setup-on-macos/
     export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
     export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
     export TESTCONTAINERS_HOST_OVERRIDE=$(colima ls --json --profile default | jq -r '.address')
 fi
+
+# NVM (installed by the official script on every OS; Homebrew kept for older macOS installs)
+export NVM_DIR="$HOME/.nvm"
+for nvm_home in "$NVM_DIR" /opt/homebrew/opt/nvm; do
+    if [ -s "$nvm_home/nvm.sh" ]; then
+        \. "$nvm_home/nvm.sh"
+        [ -s "$nvm_home/bash_completion" ] && \. "$nvm_home/bash_completion"
+        break
+    fi
+done
+unset nvm_home
+
+# Hermes Agent and other user-level CLIs
+[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
 
 # MAVEN
 # Get the Maven directory. E.g. /usr/local/Cellar/maven/3.6.3_1/libexec (Mac OS X, brew)
