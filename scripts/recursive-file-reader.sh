@@ -129,6 +129,16 @@ is_excluded() {
     base="${rel##*/}"
     p="/$rel"
 
+    # --- 0. Project directories always excluded (before the "always kept" ---
+    #        rules, so a README or a workflow inside them is skipped too)
+    if [ "$NO_FILTER" = false ]; then
+        case "$p" in
+            */.comet/*|*/.github/*|*/.persee-agentic/*|*/.vscode/*|\
+            */docs/comet/*|*/automation/*)
+                return 0 ;;
+        esac
+    fi
+
     # --- 1. Always kept (takes precedence over the generic rules below) ------
     case "$base" in
         readme|readme.*|license|licen[cs]e.*|notice|changelog.*|contributing.*|\
@@ -147,7 +157,7 @@ is_excluded() {
     esac
     # CI/CD pipelines, Helm/K8s values, DB migration scripts
     case "$p" in
-        */.github/workflows/*|*/.github/*.md|*/.circleci/*|*/.gitlab-ci.yml|\
+        */.circleci/*|*/.gitlab-ci.yml|\
         */.travis.yml|*/azure-pipelines*.yml|*/helm/*/values*.y*ml|*/k8s/*.y*ml|\
         */src/main/resources/db/*|*/src/*/resources/*.sql)
             return 1 ;;
@@ -244,7 +254,9 @@ list_candidates() {
             \( -type d \( -name .git -o -name node_modules -o -name target \
                -o -name build -o -name dist -o -name out -o -name .angular \
                -o -name .gradle -o -name .idea -o -name .vscode -o -name .mvn \
-               -o -name coverage -o -name .cache -o -name .venv \) -prune \) -o \
+               -o -name coverage -o -name .cache -o -name .venv \
+               -o -name .comet -o -name .github -o -name .persee-agentic \
+               -o -name automation -o -path '*/docs/comet' \) -prune \) -o \
             -type f -print0 |
         while IFS= read -r -d '' f; do
             printf '%s\0' "${f#"$ROOT"/}"   # emit paths relative to ROOT, like git does
