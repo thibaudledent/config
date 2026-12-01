@@ -51,7 +51,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
     # Colima / Docker, see https://www.atamanroman.dev/colima-restcontainers-intellij-setup-on-macos/
     export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
     export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-    export TESTCONTAINERS_HOST_OVERRIDE=$(colima ls --json --profile default | jq -r '.address')
+    export TESTCONTAINERS_HOST_OVERRIDE=$(colima ls --json --profile default | jq -r '.address // "127.0.0.1"')
 fi
 
 # MAVEN
@@ -128,8 +128,8 @@ function setjdk() {
     export PATH
 }
 
-# Default JDK (latest LTS)
-setjdk 25
+# Default JDK
+setjdk 21
 
 # KEYS (Ubuntu & Mac OS X when using zsh)
 # Bind key with "ctrl + u" to erase from the cursor position to the beginning of the line, see https://clementc.github.io/blog/2018/01/25/moving_cli/
