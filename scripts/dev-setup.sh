@@ -39,13 +39,13 @@ PACKAGES=(
     # C toolchain (Neovim treesitter parsers) — Linux only, macOS uses Xcode CLT
     build-essential
     # Shell & search tools
-    zsh fzf fd-find ripgrep bat shellcheck
+    zsh fzf fd-find ripgrep shellcheck
     # Terminal & system monitoring
     terminator tmux htop
     # Editors & IDEs
     vscode sublime-text neovim intellij-idea-ce
     # AI coding assistants
-    antigravity claude opencode
+    claude opencode
     # Languages & runtimes
     python3 pip nodejs npm nvm temurin-17 temurin-21 temurin-25 temurin-27 maven
     # Containers (colima = Docker runtime for macOS — fails harmlessly on Linux/WSL)
